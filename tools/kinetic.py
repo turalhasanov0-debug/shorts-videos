@@ -133,13 +133,35 @@ def visibility(t, dur):
     return ease_out(t / 0.8) * (1 - ease_in((t - (dur - 1.6)) / 0.9))
 
 
+FAST = True  # fast-montage effects: punch-in zoom, shake, white flash on every beat change
+
+
+def _last_start(t, beats):
+    st = [b["start"] for b in beats if b["start"] <= t]
+    return max(st) if st else None
+
+
 def frame(s, t, dur, background, illustration, beats, end_q):
     cr = cairo.Context(s)
     background(cr, t, dur)
     vis = visibility(t, dur)
+    bs = _last_start(t, beats) if FAST else None
+    cr.save()
+    if bs is not None and bs > 0:
+        dt = t - bs
+        z = 1 + 0.09 * (1 - ease_out(dt / 0.45))
+        sh = 12 * (1 - ease_out((dt - 0.3) / 0.35)) if 0.3 <= dt < 0.65 else 0
+        cr.translate(W / 2 + sh * math.sin(t * 90), H / 2 + sh * math.cos(t * 77))
+        cr.scale(z, z)
+        cr.translate(-W / 2, -H / 2)
     illustration(cr, t, vis)
     for b in beats:
         draw_beat(cr, b, t, dur)
+    cr.restore()
+    if bs is not None and bs > 0 and t - bs < 0.16:
+        cr.rectangle(0, 0, W, H)
+        cr.set_source_rgba(1, 1, 1, 0.4 * (1 - (t - bs) / 0.16))
+        cr.fill()
     if end_q and t >= end_q[0]:
         a = ease_out((t - end_q[0]) / 0.4) * (1 - ease_in((t - (dur - 1.6)) / 0.6))
         sc = ease_back((t - end_q[0]) / 0.45) * (1 - 0.6 * ease_in((t - (dur - 1.6)) / 0.6))
