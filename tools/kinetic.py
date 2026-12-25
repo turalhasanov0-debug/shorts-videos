@@ -91,12 +91,18 @@ def draw_beat(cr, b, t, dur_total, highlight=(1.0, 0.82, 0.2)):
         clean = [w.strip("*") for w in words]
         total = sum(text_w(cr, c, size) for c in clean) + text_w(cr, " ", size) * (len(words) - 1)
         x = W / 2 - total / 2
+        span = False
         for raw, c in zip(words, clean):
+            hl_word = span or raw.startswith("*")
+            if raw.startswith("*"):
+                span = True
+            if raw.rstrip(",.!?:;").endswith("*") or raw.endswith("*"):
+                span = False
             wt = st + 0.25 + k * 0.13
             p = (t - wt) / 0.32
             if p > 0:
                 sc = ease_back(p) * (1 + 0.04 * math.sin(t * 5 + k))  # keeps breathing
-                hl = raw.startswith("*")
+                hl = hl_word
                 col = highlight if hl else b.get("color", (1, 1, 1))
                 if hl:  # highlight pill behind key word
                     pw = text_w(cr, c, size)
