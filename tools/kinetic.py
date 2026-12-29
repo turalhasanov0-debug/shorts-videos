@@ -88,7 +88,7 @@ def draw_beat(cr, b, t, dur_total, highlight=(1.0, 0.82, 0.2)):
     y = 480 + size * 0.8
     for line in lines:
         words = line.split(" ")
-        clean = [w.strip("*") for w in words]
+        clean = [w.replace("*", "") for w in words]
         total = sum(text_w(cr, c, size) for c in clean) + text_w(cr, " ", size) * (len(words) - 1)
         x = W / 2 - total / 2
         span = False
