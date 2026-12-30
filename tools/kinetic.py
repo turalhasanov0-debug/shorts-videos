@@ -66,7 +66,8 @@ def draw_beat(cr, b, t, dur_total, highlight=(1.0, 0.82, 0.2)):
     if not (st - 0.01 <= t < en + 0.45):
         return
     # slide transition: in from right over 0.35s, out to left over 0.35s after end-0.35
-    tin = ease_out((t - st) / 0.35)
+    hook0 = HOOK_AT_START and st <= 0
+    tin = 1.0 if hook0 else ease_out((t - st) / 0.35)
     tout = ease_in((t - (en - 0.35)) / 0.35)
     dx = (1 - tin) * 260 - tout * 320
     a = tin * (1 - tout)
@@ -77,7 +78,7 @@ def draw_beat(cr, b, t, dur_total, highlight=(1.0, 0.82, 0.2)):
     # small label (letter-spaced feel via uppercase)
     centered(cr, b["small"], W / 2, 330, 50, (0.7, 0.9, 1.0), a)
     # underline bar grows
-    bw = 140 * ease_out((t - st - 0.15) / 0.4)
+    bw = 140 if hook0 else 140 * ease_out((t - st - 0.15) / 0.4)
     cr.rectangle(W / 2 - bw / 2, 355, bw, 7)
     cr.set_source_rgba(*highlight, a)
     cr.fill()
@@ -99,7 +100,7 @@ def draw_beat(cr, b, t, dur_total, highlight=(1.0, 0.82, 0.2)):
             if raw.rstrip(",.!?:;").endswith("*") or raw.endswith("*"):
                 span = False
             wt = st + 0.25 + k * 0.13
-            p = (t - wt) / 0.32
+            p = 10.0 if hook0 else (t - wt) / 0.32
             if p > 0:
                 sc = ease_back(p) * (1 + 0.04 * math.sin(t * 5 + k))  # keeps breathing
                 hl = hl_word
@@ -135,7 +136,12 @@ def render(out, dur, background, illustration, beats, end_q=None, music=None):
     return p.wait()
 
 
+HOOK_AT_START = False  # True: frame 0 already shows beat 0 + illustration (no build-up intro)
+
+
 def visibility(t, dur):
+    if HOOK_AT_START:
+        return 1.0
     return ease_out(t / 0.8) * (1 - ease_in((t - (dur - 1.6)) / 0.9))
 
 
